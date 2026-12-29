@@ -1,0 +1,35 @@
+# HexaMaker
+
+HexaMaker makes small apps by drag and drop and with an easy language, written in Rust with egui/eframe.
+It is one of the Hexa apps, which look and work alike. `README.md` says what it can do.
+
+## Code
+- `model.rs`: the project: screens, things and their code. `io.rs`: `.hexamaker`. `samples.rs`: the examples.
+- `lang.rs`: our own language: words, parser, mistakes, and `COMMANDS`, which is also the help. `run.rs`: runs it in the program.
+- `page.html`: the exported page. It has its own copy of `run.rs` in JavaScript and draws with the browser. `export.rs` fills it,
+  and makes programs: a copy of HexaMaker with the project at its end, which `desktop.rs` finds at the start.
+- `ui/app.rs`: state and commands. `ui/stage.rs`: the screen that is made. `ui/face.rs`: how things look, still and running.
+  `ui/play.rs`: a running app. `ui/code.rs`: the code and ready-made actions. `ui/panels.rs`: menus and properties.
+
+## Checks
+- Run `cargo test` before every commit and, after touching `#[cfg]` lines or web code, build the website.
+- `tests/page.rs` runs the same code in the program and, with Node, in the page. `tests/ui.rs` uses the real interface off-screen.
+- Website: `web/build.sh` writes `dist/web`.
+
+## Rules
+- Page and program must do exactly the same: change `run.rs` and `page.html` together and add a case to `tests/page.rs`.
+- Projects come from strangers: their code may never reach files or the network, and every run has a limit. Texts go into the
+  page only escaped.
+- A new command also goes into `COMMANDS`, a new property into `PROPS`.
+- Its files end in `.hexamaker`.
+- The look comes from `vendor/hexa-ui`, a copy of the shared `Software\Shared\hexa-ui`. Never edit the copy: change the
+  shared one and run `Software\Shared\sync.ps1`. Without that folder, leave the shared look as it is and say so.
+- For colours use `hexa_ui::Palette` or this app's own theme constants. Dark is the default and greys stay neutral.
+- It must work on phones: below 620 points (`hexa_ui::narrow`) nothing may stick out, everything works by touch, and the
+  `phone` test stays green.
+- The Android app is its website in a small shell (`Software\Shared\android`); `release.ps1 -For android` makes it.
+- Releases and the website are made only with `Software\release.ps1`. Raise the version in `Cargo.toml` first.
+- Commit every finished change once its tests pass. Push and publish only when asked.
+- The `target` folder holds only build output.
+- The code is public, under 0BSD (`LICENSE`): commit no private data, addresses or keys. After changing a library or font, run
+  `python -X utf8 Shared/licence/make.py <App>` in the `Software` folder, which renews `THIRD-PARTY.txt`.
