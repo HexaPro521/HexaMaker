@@ -2,7 +2,8 @@
 
 use crate::model::*;
 
-pub const ALL: [(&str, fn() -> Document); 5] = [("To-do list", todo), ("Calculator", calculator), ("Quiz", quiz), ("Catch the stars", catch), ("Converter", converter)];
+pub const ALL: [(&str, fn() -> Document); 8] = [("To-do list", todo), ("Calculator", calculator), ("Quiz", quiz), ("Catch the stars", catch), ("Converter", converter),
+    ("Shopping list", shopping), ("Timer", timer), ("Diary", diary)];
 
 struct Make(Document);
 impl Make {
@@ -134,6 +135,142 @@ fn converter() -> Document {
         .put(Kind::Text, "answer", [24.0, 230.0, 342.0, 90.0], |i| (i.text, i.size, i.bold, i.align) = (String::new(), 26.0, true, 1))
         .put(Kind::Check, "exact", [24.0, 340.0, 200.0, 36.0], |i| (i.text, i.code[0]) = ("More digits".into(), "show_()".into()));
     m.0.code = "show_()\n\nfunction show_()\n  a = amount.value\n  if kind.chosen == 1\n    write(a, \"km\", a * 0.621371, \"mi\")\n  else if kind.chosen == 2\n    write(a, \"kg\", a * 2.204623, \"lb\")\n  else\n    write(a, \"°C\", a * 1.8 + 32, \"°F\")\n  end\nend\n\nfunction write(a, unit, b, other)\n  digits = 1\n  if exact.on\n    digits = 5\n  end\n  answer.text = a + \" \" + unit + \" = \" + round(b, digits) + \" \" + other\nend\n".into();
+    m.0
+}
+
+fn shopping() -> Document {
+    let mut m = Make::new("Shopping list", [0x16, 0xA3, 0x4A], false);
+    m.put(Kind::Text, "heading", [24.0, 24.0, 342.0, 44.0], title("Shopping"))
+        .put(Kind::Field, "entry", [24.0, 84.0, 252.0, 44.0], |i| {
+            i.hint = "What do you need?".into();
+            i.code[1] = "put()".into();
+        })
+        .put(Kind::Button, "addButton", [286.0, 84.0, 80.0, 44.0], button("Add", "put()"))
+        .put(Kind::List, "things", [24.0, 144.0, 342.0, 440.0], |i| (i.items, i.code[0]) = (vec![], "tick(things.chosen)".into()))
+        .put(Kind::Text, "count", [24.0, 604.0, 160.0, 44.0], |i| i.text = String::new())
+        .put(Kind::Button, "tidyButton", [196.0, 604.0, 170.0, 44.0], button("Remove bought", "tidy()"));
+    m.0.code = r#"// Press a line when it is in the basket.
+things.items = load("things", [])
+changed()
+
+function put()
+  if trim(entry.text) != ""
+    add(things, trim(entry.text))
+    entry.text = ""
+    changed()
+  end
+end
+
+function tick(number_)
+  if number_ == 0
+    return
+  end
+  all = things.items
+  if part(all[number_], 1, 1) == "✓"
+    all[number_] = part(all[number_], 3, 999)
+  else
+    all[number_] = "✓ " + all[number_]
+    sound("click")
+  end
+  things.items = all
+  things.chosen = 0
+  changed()
+end
+
+function tidy()
+  rest = []
+  for one in things.items
+    if part(one, 1, 1) != "✓"
+      add(rest, one)
+    end
+  end
+  things.items = rest
+  changed()
+end
+
+function changed()
+  open_ = 0
+  for one in things.items
+    if part(one, 1, 1) != "✓"
+      open_ += 1
+    end
+  end
+  count.text = open_ + " to buy"
+  save("things", things.items)
+end
+"#.into();
+    m.0
+}
+
+fn timer() -> Document {
+    let mut m = Make::new("Timer", [0xDC, 0x26, 0x26], true);
+    m.put(Kind::Text, "display", [24.0, 130.0, 342.0, 130.0], |i| (i.text, i.size, i.bold, i.align) = ("5:00".into(), 84.0, true, 1))
+        .put(Kind::Slider, "minutes", [24.0, 290.0, 342.0, 40.0], |i| (i.min, i.max, i.value, i.code[0]) = (1.0, 60.0, 5.0, "reset()".into()))
+        .put(Kind::Text, "help", [24.0, 330.0, 342.0, 36.0], |i| (i.text, i.align) = ("Choose the minutes".into(), 1))
+        .put(Kind::Button, "startButton", [24.0, 420.0, 166.0, 64.0], |i| (i.text, i.size, i.code[0]) = ("Start".into(), 22.0, "startOrStop()".into()))
+        .put(Kind::Button, "againButton", [200.0, 420.0, 166.0, 64.0], |i| (i.text, i.size, i.fill, i.code[0]) = ("Reset".into(), 22.0, Some([0x38, 0x38, 0x3E]), "reset()".into()));
+    m.last().every = 0.2;
+    m.last().code[1] = "if running\n  rest = max(0, till - clock())\n  write()\n  if rest == 0\n    reset()\n    sound(\"win\")\n    message(\"Time is up!\")\n  end\nend".into();
+    m.0.code = r#"// Runs by the clock, so it stays right when the app was busy.
+till = 0
+reset()
+
+function reset()
+  running = false
+  rest = floor(minutes.value) * 60
+  startButton.text = "Start"
+  write()
+end
+
+function startOrStop()
+  running = not running
+  if running
+    till = clock() + rest
+    startButton.text = "Pause"
+  else
+    startButton.text = "Go on"
+  end
+end
+
+function write()
+  all = ceil(rest)
+  seconds = all % 60
+  if seconds < 10
+    seconds = "0" + seconds
+  end
+  display.text = floor(all / 60) + ":" + seconds
+end
+"#.into();
+    m.0
+}
+
+fn diary() -> Document {
+    let mut m = Make::new("Diary", [0x7C, 0x3A, 0xED], false);
+    m.put(Kind::Text, "dayName", [24.0, 20.0, 342.0, 44.0], title("Monday"))
+        .put(Kind::Text, "dayText", [24.0, 62.0, 342.0, 34.0], |i| i.text = String::new())
+        .put(Kind::Area, "entry", [24.0, 110.0, 342.0, 470.0], |i| (i.hint, i.code[0]) = ("How was your day?".into(), "save(\"day \" + day, entry.text)".into()))
+        .put(Kind::Button, "backButton", [24.0, 604.0, 104.0, 48.0], button("Before", "turn(-1)"))
+        .put(Kind::Button, "todayButton", [143.0, 604.0, 104.0, 48.0], button("Today", "day = date()\nturn(0)"))
+        .put(Kind::Button, "nextButton", [262.0, 604.0, 104.0, 48.0], button("After", "turn(1)"));
+    m.0.code = r#"// Every day has its own text, kept on this device only.
+names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+day = date()
+turn(0)
+
+function turn(by)
+  day = add_days(day, by)
+  dayName.text = names[weekday_of(day)]
+  away = days_between(date(), day)
+  if away == 0
+    dayText.text = day + ", today"
+  else if away < 0
+    dayText.text = day + ", " + abs(away) + " days ago"
+  else
+    dayText.text = day + ", in " + away + " days"
+  end
+  entry.text = load("day " + day, "")
+end
+"#.into();
     m.0
 }
 

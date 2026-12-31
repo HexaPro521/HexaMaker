@@ -102,6 +102,13 @@ fn var(code: &str, name: &str) -> String {
 }
 
 const CODE: &[&str] = &[
+    "v1 = add_days(\"2028-02-28\", 1) + add_days(\"2028-02-28\", 2) + add_days(\"2027-01-01\", -1.5) + add_days(\"1970-01-02\", -1)\nv2 = days_between(\"2026-12-31\", \"2027-03-01\") + \" \" + days_between(\"1970-01-01\", \"0001-01-01\")\nv3 = weekday_of(\"2026-12-31\") + weekday_of(\"2027-01-03\") + weekday_of(\"1969-12-29\") * 10\nv4 = days_between(date(), add_days(date(), 40))",
+    "v1 = add_days(\"2026-02-30\", 1)",
+    "v1 = weekday_of(\"0000-05-05\")",
+    "v1 = days_between(\"31.12.2026\", 5)",
+    "v1 = add_days(\"9999-12-31\", 1)",
+    "v1 = add_days(\"0001-01-01\", -1)",
+    "v1 = add_days(\"2026-01-01\", 99999999999)",
     "x = 0.1 + 0.2\ny = 1 / 3\nz = 2 / 3 * -1\nw = 100000\ne = 123456.789012345\nf_ = 1234567890123.9\nbig = power(10, 30)\nsmall = -0.00000000001",
     "x = round(2.5) + \" \" + round(-2.5) + \" \" + round(1.005, 2) + \" \" + round(3.14159, 3)\ny = floor(-1.5) + ceil(-1.5)",
     "x = 7 % 3\ny = -7 % 3\nz = 7.5 % 2\nq = -(2 + 3) * 4 - 6 / 4",
@@ -162,7 +169,10 @@ fn samples_do_the_same() {
     let zero = press(&[13, 2, 17, 16]);
     let todo = vec![s(0, 1, 1, json!({ "text": " Milk " })), s(0, 1, 0, json!({ "text": "Bread" })), s(0, 2, 0, json!({})), s(0, 5, 0, json!({})), s(0, 5, 0, json!({ })), s(0, 3, 0, json!({ "chosen": 1 })), s(0, 5, 0, json!({}))];
     let convert = vec![s(0, 1, 0, json!({ "chosen": 3 })), s(0, 2, 0, json!({ "value": 36.6 })), s(0, 4, 0, json!({ "on": true }))];
-    both(vec![("Calculator".into(), samples("Calculator"), sums), ("Calculator, by 0".into(), samples("Calculator"), zero), ("To-do list".into(), samples("To-do list"), todo), ("Converter".into(), samples("Converter"), convert)]);
+    both(vec![("Calculator".into(), samples("Calculator"), sums), ("Calculator, by 0".into(), samples("Calculator"), zero), ("To-do list".into(), samples("To-do list"), todo), ("Converter".into(), samples("Converter"), convert),
+        ("Shopping list".into(), samples("Shopping list"), vec![s(0, 1, 1, json!({ "text": "Milk" })), s(0, 1, 1, json!({ "text": " Bread" })), s(0, 3, 0, json!({ "chosen": 2 })), s(0, 5, 0, json!({})), s(0, 3, 0, json!({ "chosen": 1 })), s(0, 3, 0, json!({ "chosen": 1 }))]),
+        ("Timer".into(), samples("Timer"), vec![s(0, 1, 0, json!({ "value": 12 })), s(0, 4, 0, json!({}))]),
+        ("Diary".into(), samples("Diary"), vec![s(0, 2, 0, json!({ "text": "Nice" })), s(0, 3, 0, json!({})), s(0, 5, 0, json!({})), s(0, 5, 0, json!({})), s(0, 3, 0, json!({}))])]);
 }
 #[test]
 fn time_goes_on_the_same() {

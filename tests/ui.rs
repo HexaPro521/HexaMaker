@@ -447,3 +447,30 @@ fn an_app_as_a_link() {
         assert_eq!(app(&mut h).dialog, Dialog::None);
     }
 }
+
+/// The copy does the same with its own things, and the first screen stays as it was.
+#[test]
+fn a_screen_can_be_copied() {
+    let mut h = start();
+    sample(&mut h, "Shopping list");
+    let old = app(&mut h).doc.clone();
+    h.get_by_label("Copy this screen").click();
+    h.run_steps(3);
+    let d = app(&mut h).doc.clone();
+    assert_eq!((app(&mut h).screen, d.screens.len(), &d.screens[0]), (1, 2, &old.screens[0]));
+    assert_eq!(d.screens[1].items.len(), old.screens[0].items.len());
+    let names: std::collections::HashSet<&str> = d.items().map(|i| i.name.as_str()).collect();
+    assert_eq!(names.len(), d.items().count());
+    let list = d.screens[1].items.iter().find(|i| i.kind == Kind::List).unwrap();
+    assert_eq!(list.code[0], format!("tick({}.chosen)", list.name));
+    assert!(hexamaker::lang::Built::new(&d).is_ok());
+    for n in ["Shopping list", "Timer", "Diary"] {
+        sample(&mut h, n);
+        app(&mut h).play();
+        h.run_steps(4);
+        assert!(app(&mut h).run.as_ref().unwrap().fault.is_none(), "{n}");
+        shot(&mut h, n);
+        app(&mut h).stop();
+        h.run_steps(2);
+    }
+}

@@ -347,9 +347,14 @@ fn project(app: &mut App, ui: &mut Ui) {
     if !app.doc.screens[app.screen].code[1].trim().is_empty() {
         num(ui, "Every", &mut app.doc.screens[app.screen].every, " seconds", 0.02..=86_400.0);
     }
-    if app.doc.screens.len() > 1 && ui.button("Delete this screen").clicked() {
-        app.delete_screen();
-    }
+    ui.horizontal_wrapped(|ui| {
+        if ui.button("Copy this screen").clicked() {
+            app.copy_screen();
+        }
+        if app.doc.screens.len() > 1 && ui.button("Delete this screen").clicked() {
+            app.delete_screen();
+        }
+    });
 
     head(ui, "The app");
     line(ui, "Title", &mut app.doc.name);

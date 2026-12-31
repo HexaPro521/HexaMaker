@@ -757,9 +757,28 @@ impl Machine {
             "clock" => Num(now()),
             "date" => text(chrono::Local::now().format("%Y-%m-%d").to_string()),
             "time" => text(chrono::Local::now().format("%H:%M").to_string()),
+            "add_days" => {
+                let by = chrono::Duration::days(n(1)?.floor().clamp(-1e7, 1e7) as i64);
+                match day(&v[0])?.checked_add_signed(by).filter(good_day) {
+                    Some(d) => text(d.format("%Y-%m-%d").to_string()),
+                    None => return Err("This date is too far away.".into()),
+                }
+            }
+            "days_between" => Num((day(&v[1])? - day(&v[0])?).num_days() as f64),
+            "weekday_of" => Num(chrono::Datelike::weekday(&day(&v[0])?).number_from_monday() as f64),
             _ => return Err(format!("There is no command “{name}”.")),
         })
     }
+}
+fn good_day(d: &chrono::NaiveDate) -> bool {
+    (1..=9999).contains(&chrono::Datelike::year(d))
+}
+/// Reads a date as `date()` gives it.
+fn day(v: &V) -> R<chrono::NaiveDate> {
+    let t = v.text();
+    let plain = t.len() == 10 && t.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() });
+    let d = if plain { chrono::NaiveDate::parse_from_str(&t, "%Y-%m-%d").ok().filter(good_day) } else { None };
+    d.ok_or_else(|| format!("“{}” is not a date such as 2026-12-31.", short(&t)))
 }
 fn many(n: usize) -> R<()> {
     if n > MANY { Err("This list is too long.".into()) } else { Ok(()) }

@@ -224,6 +224,29 @@ impl Document {
         self.screens.push(Screen { id, name, ..Default::default() });
         self.screens.len() - 1
     }
+    /// A screen once more, with its things and code. All get names of their own, and the code of the copy uses those.
+    pub fn copy_screen(&mut self, n: usize) -> Result<usize, String> {
+        if self.screens.len() >= 200 || self.items().count() + self.screens[n].items.len() > MAX_ITEMS {
+            return Err("This app has too many things already.".into());
+        }
+        let old = self.screens[n].clone();
+        let at = self.add_screen("");
+        let mut names = vec![(old.name.clone(), self.screens[at].name.clone())];
+        let (id, name) = (self.screens[at].id, self.screens[at].name.clone());
+        self.screens[at] = Screen { id, name, items: vec![], ..old.clone() };
+        for i in old.items {
+            let was = i.name.clone();
+            self.add(at, i);
+            names.push((was, self.screens[at].items.last().unwrap().name.clone()));
+        }
+        let s = &mut self.screens[at];
+        for c in s.code.iter_mut().chain(s.items.iter_mut().flat_map(|i| &mut i.code)) {
+            for (a, b) in &names {
+                *c = lang::rename(c, a, b);
+            }
+        }
+        Ok(at)
+    }
     /// Gives a thing or screen a new name, also in all code. Says why if it cannot.
     pub fn rename(&mut self, old: &str, new: &str) -> Result<(), String> {
         if old == new {

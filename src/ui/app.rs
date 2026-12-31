@@ -377,6 +377,16 @@ impl App {
         self.commit(None);
         self.go_to(n);
     }
+    pub fn copy_screen(&mut self) {
+        match self.doc.copy_screen(self.screen) {
+            Ok(n) => {
+                self.commit(None);
+                self.go_to(n);
+                self.chosen.clear();
+            }
+            Err(e) => self.say(e),
+        }
+    }
     pub fn delete_screen(&mut self) {
         if self.doc.screens.len() > 1 {
             self.doc.screens.remove(self.screen);

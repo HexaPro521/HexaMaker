@@ -128,6 +128,9 @@ pub const COMMANDS: [(&str, &[Command]); 5] = [
             ("clock", 0, 0, "clock()", "Seconds, to measure time"),
             ("date", 0, 0, "date()", "Today, as 2026-12-31"),
             ("time", 0, 0, "time()", "Now, as 18:30"),
+            ("add_days", 2, 2, "add_days(date(), 7)", "A date some days later, or earlier with a minus"),
+            ("days_between", 2, 2, "days_between(date(), \"2030-01-01\")", "How many days from one date to another"),
+            ("weekday_of", 1, 1, "weekday_of(date())", "1 for Monday to 7 for Sunday"),
         ],
     ),
 ];

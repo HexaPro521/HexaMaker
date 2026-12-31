@@ -17,7 +17,9 @@ For Windows, macOS, Linux, Android and the browser, written in Rust.
 - **A web page**: the finished app becomes one file that opens in any browser, on a computer or a phone, without internet.
 - **An app for any system**: Windows, macOS, Linux and Android, from every version of HexaMaker, also the one in the browser.
   It runs without HexaMaker.
-- **Five examples** to look into: a to-do list, a calculator, a quiz, a game and a converter.
+- **Eight examples** to look into: a to-do list, a calculator, a quiz, a game, a converter, a shopping list, a timer and
+  a diary.
+- **Copy this screen** makes a second one with the same things and code. Dates can be counted with `add_days` and `days_between`.
 - **Files**: its own `.hexamaker`. Undo for 200 steps; unsaved work is stored every 20 seconds and offered after a crash.
 
 Press F1 for the first steps, the mouse and the keys.
