@@ -1,7 +1,7 @@
 # HexaMaker
 
 Makes software without having to be a programmer: put buttons, texts and pictures on a screen, say what they do, press Play.
-For Windows, Linux, Android and the browser, written in Rust.
+For Windows, macOS, Linux, Android and the browser, written in Rust.
 
     cargo build --release          # target/release/hexamaker
     hexamaker project.hexamaker
@@ -15,7 +15,8 @@ For Windows, Linux, Android and the browser, written in Rust.
 - **Sound**: ten finished sounds, and single notes for your own tunes.
 - **Play**: try the app at once, inside HexaMaker.
 - **A web page**: the finished app becomes one file that opens in any browser, on a computer or a phone, without internet.
-- **A program**: on Windows and Linux, the app can also become a program that runs without HexaMaker.
+- **An app for any system**: Windows, macOS, Linux and Android, from every version of HexaMaker, also the one in the browser.
+  It runs without HexaMaker.
 - **Five examples** to look into: a to-do list, a calculator, a quiz, a game and a converter.
 - **Files**: its own `.hexamaker`. Undo for 200 steps; unsaved work is stored every 20 seconds and offered after a crash.
 
@@ -40,7 +41,10 @@ Double-click a thing, or press Ctrl+E.
 - Apps keep their values on the device. They cannot send anything over the internet, except by opening a web page.
 - No music or sound files, and nothing that needs the camera or other hardware.
 - A program is as large as HexaMaker itself, because it contains it. Windows may warn about it, because it is not signed.
-- Android apps cannot be made. The web page can be opened on a phone instead.
+- iPhone apps cannot be made, because Apple only allows that with a paid account. The web page works there.
+- For other systems, the Windows and Linux programs download a part from HexaMaker's website, once for each version.
+- Android apps are signed with a key that is made on your device and stays there. Updates need the same key and the same name.
+- Apps for macOS have to be allowed in its settings the first time.
 
 ## Tests
 

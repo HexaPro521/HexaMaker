@@ -50,25 +50,15 @@ pub fn page(d: &Document, b: &Built) -> String {
 #[cfg(any(windows, target_os = "linux"))]
 pub mod program {
     use crate::io;
+    use crate::make::MARK;
     use crate::model::Document;
     use std::fs::File;
     use std::io::{Read, Seek, SeekFrom};
     use std::path::Path;
 
-    const MARK: &[u8; 16] = b"HexaMaker app 1\n";
-    #[cfg(windows)]
-    pub const NAME: &str = "Windows program";
-    #[cfg(not(windows))]
-    pub const NAME: &str = "Linux program";
-
     /// This program, and behind it the project, its length and a mark.
     pub fn make(d: &Document) -> Result<Vec<u8>, String> {
-        let mut b = std::env::current_exe().and_then(std::fs::read).map_err(|e| format!("The program cannot be copied: {e}"))?;
-        let p = io::encode(d)?;
-        b.extend(&p);
-        b.extend((p.len() as u64).to_le_bytes());
-        b.extend(MARK);
-        Ok(b)
+        crate::make::program(std::env::current_exe().and_then(std::fs::read).map_err(|e| format!("The program cannot be copied: {e}"))?, d)
     }
     /// The project inside a program that was made here.
     pub fn inside(program: &Path) -> Option<Document> {

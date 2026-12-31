@@ -27,6 +27,14 @@ export function download(name, bytes) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
+// Null means that the website does not have it.
+export async function get_kit(name) {
+  const r = await fetch("kits/" + name);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(r.statusText);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
 export const is_mac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 // Five numbers for each tone: start, pitch at its start and end, length, wave.

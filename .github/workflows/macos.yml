@@ -1,0 +1,71 @@
+# The macOS version, which only a Mac can build. The other systems are built with Software\release.ps1.
+# Afterwards: gh run download, then release.ps1 HexaMaker -Add <the zip>, then tools\kits.ps1.
+name: macOS
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: cargo test --locked --lib
+      - name: Package
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          export RUSTFLAGS="--remap-path-prefix=$HOME=~"
+          for t in aarch64 x86_64; do cargo build --release --locked --bin hexamaker --target $t-apple-darwin; done
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          app=HexaMaker.app/Contents
+          mkdir -p out kits $app/MacOS $app/Resources icon.iconset
+          lipo -create -output $app/MacOS/hexamaker target/{aarch64,x86_64}-apple-darwin/release/hexamaker
+          for n in 16 32 128 256; do sips -z $n $n assets/icon.png --out icon.iconset/icon_${n}x$n.png; done
+          iconutil -c icns icon.iconset -o $app/Resources/icon.icns
+          cp THIRD-PARTY.txt $app/Resources/Licences.txt
+          cat > $app/Info.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleName</key><string>HexaMaker</string>
+          <key>CFBundleIdentifier</key><string>io.github.hexapro521.hexamaker</string>
+          <key>CFBundleExecutable</key><string>hexamaker</string>
+          <key>CFBundleIconFile</key><string>icon</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>$version</string>
+          <key>CFBundleVersion</key><string>$version</string>
+          <key>LSMinimumSystemVersion</key><string>11.0</string>
+          <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          plutil -lint $app/Info.plist
+          codesign --force --sign - HexaMaker.app
+          codesign --verify --strict HexaMaker.app
+          ditto -c -k --keepParent HexaMaker.app out/HexaMaker-$version-macos-universal.zip
+          cp out/*.zip kits/macos.kit
+      - name: Make an app with it, and start both
+        run: |
+          cargo test --locked --test make
+          ditto -x -k target/tmp/made/macos.zip made
+          plutil -lint "made/My calculator.app/Contents/Info.plist" "made/My calculator.app/Contents/_CodeSignature/CodeResources"
+          codesign --verify --strict --verbose=4 "made/My calculator.app"
+          for p in HexaMaker.app/Contents/MacOS/hexamaker "made/My calculator.app/Contents/MacOS/hexamaker"; do
+            "$p" & pid=$!
+            sleep 10
+            osascript -e "tell application \"System Events\" to get name of windows of (processes whose unix id is $pid)" || true
+            kill $pid   # fails if the program already stopped
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HexaMaker-macos
+          path: out/*
+          if-no-files-found: error

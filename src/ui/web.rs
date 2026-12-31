@@ -24,6 +24,8 @@ extern "C" {
     fn discard_work(key: &str);
     async fn left_work() -> JsValue;
     pub fn play_tones(tones: &[f64]);
+    #[wasm_bindgen(catch)]
+    async fn get_kit(name: &str) -> Result<JsValue, JsValue>;
 }
 
 #[wasm_bindgen]
@@ -76,6 +78,30 @@ pub fn save_file(name: &Path, bytes: &[u8]) {
 
 pub fn take_file() -> Vec<u8> {
     FILE.take()
+}
+
+/// The kits are on the same website; the Android app has them inside.
+pub fn fetch_kit(system: crate::make::System) -> crate::make::Parcel {
+    let p = crate::make::Parcel::default();
+    let there = p.clone();
+    wasm_bindgen_futures::spawn_local(async move {
+        there.arrive(match get_kit(system.kit()).await {
+            Ok(b) if b.is_null() => Err(crate::make::missing(system)),
+            Ok(b) => Ok(js_sys::Uint8Array::new(&b).to_vec()),
+            Err(_) => Err(format!("What is needed for {} could not be downloaded. Are you online?", system.name())),
+        });
+    });
+    p
+}
+const KEY: &str = "hexamaker-android-key";
+pub fn load_key() -> Option<Vec<u8>> {
+    use base64::Engine;
+    // A damaged one must not be replaced silently: an empty one counts as damaged.
+    get_setting(KEY).map(|t| base64::engine::general_purpose::STANDARD.decode(t).unwrap_or_default())
+}
+pub fn store_key(k: &[u8]) {
+    use base64::Engine;
+    set_setting(KEY, &base64::engine::general_purpose::STANDARD.encode(k));
 }
 
 pub fn save_settings(json: &str) {

@@ -1,12 +1,13 @@
 //! Questions, messages and help.
 
-use super::app::{App, Next};
+use super::app::{App, Export, Next};
 #[cfg(not(target_arch = "wasm32"))]
 use super::recovery::Recovery;
 use super::theme;
 #[cfg(target_arch = "wasm32")]
 use super::web::Recovery;
 use eframe::egui::{self, Id, Key, Modal, RichText, Ui};
+use crate::make::System;
 use hexa_ui::{MAKER, primary};
 use std::path::PathBuf;
 
@@ -18,6 +19,10 @@ pub enum Dialog {
     Unsaved(Next),
     Recover(Vec<PathBuf>),
     Help,
+    /// For which system an app is made.
+    Systems,
+    /// Its kit is on its way.
+    Making,
 }
 
 const HELP: &[(&str, &str)] = &[
@@ -38,10 +43,19 @@ const STEPS: [&str; 4] = [
     "1. Put texts, fields and buttons on the screen.",
     "2. Double-click a button and add an action, for example “Show a message”.",
     "3. Press Play to try it.",
-    "4. In the File menu, make a web page or a program of it.",
+    "4. In the File menu, make a web page or an app of it, for any system.",
 ];
 
+/// This program is its own kit for the system it runs on.
+fn own(s: System) -> Export {
+    let here = (s == System::Windows && cfg!(all(windows, target_pointer_width = "64")))
+        || (s == System::Windows32 && cfg!(all(windows, target_pointer_width = "32")))
+        || (s == System::Linux && cfg!(all(target_os = "linux", target_arch = "x86_64")));
+    if here { Export::Program } else { Export::For(s) }
+}
+
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    app.finish();
     let d = app.dialog.clone();
     if d == Dialog::None {
         return;
@@ -55,6 +69,37 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 if primary(ui, &MAKER, "OK").clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
                     app.dialog = Dialog::None;
                 }
+            }
+            Dialog::Systems => {
+                ui.heading("Make an app for");
+                ui.add_space(6.0);
+                let wide = egui::vec2(ui.available_width(), 44.0);
+                for s in System::ALL {
+                    if ui.add_sized(wide, egui::Button::new(s.name()).right_text(RichText::new(s.about()).small().weak())).clicked() {
+                        app.dialog = Dialog::None;
+                        app.export(own(s));
+                    }
+                }
+                ui.add_space(6.0);
+                ui.label(RichText::new("For iPhones and everything else, make a web page: it works in every browser.").weak());
+                ui.add_space(10.0);
+                if ui.button("Cancel").clicked() {
+                    app.dialog = Dialog::None;
+                }
+            }
+            Dialog::Making => {
+                let name = app.making.as_ref().map_or("", |m| m.system.name());
+                ui.heading(format!("Making your app for {name}"));
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label("Getting what this system needs. The first time takes a little longer.");
+                });
+                ui.add_space(10.0);
+                if ui.button("Cancel").clicked() {
+                    (app.making, app.dialog) = (None, Dialog::None);
+                }
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
             }
             Dialog::Unsaved(next) => {
                 ui.heading("Save your changes?");

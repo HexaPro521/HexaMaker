@@ -14,7 +14,11 @@ pub fn main() -> eframe::Result {
     let view = egui::ViewportBuilder::default().with_app_id("hexamaker").with_icon(hexa_ui::window_icon(&hexa_ui::MAKER));
     // A program that was made here has its project at its end, and then is only that.
     #[cfg(any(windows, target_os = "linux"))]
-    if let Some(d) = std::env::current_exe().ok().and_then(|p| hexamaker::export::program::inside(&p))
+    let inside = std::env::current_exe().ok().and_then(|p| hexamaker::export::program::inside(&p));
+    // On macOS it lies next to it.
+    #[cfg(target_os = "macos")]
+    let inside = std::env::current_exe().ok().and_then(|p| std::fs::read(p.parent()?.join(hexamaker::make::mac::PROJECT)).ok()).and_then(|b| hexamaker::io::decode(&b).ok());
+    if let Some(d) = inside
         && let Ok(code) = hexamaker::lang::Built::new(&d)
     {
         let kept = data.map(|p| p.join("apps").join(format!("{}.json", hexamaker::ui::app::file_name(&d.name))));

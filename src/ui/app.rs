@@ -7,6 +7,7 @@ use super::recovery::Recovery;
 #[cfg(target_arch = "wasm32")]
 use super::web::{self, Recovery};
 use crate::lang::{Built, Fault};
+use crate::make::{self, Parcel, System};
 use crate::model::*;
 use crate::run::Machine;
 use crate::{export, io};
@@ -46,6 +47,15 @@ pub enum Next {
 pub enum Export {
     Page,
     Program,
+    /// The app for any system, made with a kit.
+    For(System),
+}
+/// An app that waits for its kit: the project as it was, and where the app goes.
+pub struct Making {
+    pub system: System,
+    doc: Document,
+    to: PathBuf,
+    kit: Parcel,
 }
 /// What the pointer is doing on the screen that is made.
 #[derive(Clone, Debug, PartialEq)]
@@ -102,6 +112,12 @@ pub struct App {
     settings_file: Option<PathBuf>,
     pub recovery: Option<Recovery>,
     pub dialog: Dialog,
+    pub making: Option<Making>,
+    /// Signs Android apps. Made when it is first needed, and kept, because updates need the same one.
+    key: Option<[u8; 32]>,
+    /// The folder for the key and the kits.
+    #[cfg(not(target_arch = "wasm32"))]
+    data: Option<PathBuf>,
     /// On a phone: whether the properties are shown.
     pub sheet: bool,
     /// Whether the code is shown, whose, and whether the list of commands is instead.
@@ -148,6 +164,10 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             settings_file: None,
             recovery: None,
+            making: None,
+            key: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            data: data.clone(),
             dialog: Dialog::None,
             sheet: false,
             code: false,
@@ -608,6 +628,7 @@ impl App {
             Export::Page => ask_save(&name, "Web pages", "html"),
             Export::Program if cfg!(windows) => ask_save(&name, "Programs", "exe"),
             Export::Program => ask_save(&name, "Programs", ""),
+            Export::For(s) => ask_save(&format!("{name} for {}", s.name().split(',').next().unwrap()), "Apps", s.ext()),
         };
         if let Some(p) = p {
             self.export_to(what, &p);
@@ -618,13 +639,71 @@ impl App {
             (_, Err((_, f))) => Err(f.text),
             (Export::Page, Ok(b)) => write(p, export::page(&self.doc, &b).as_bytes()),
             (Export::Program, Ok(_)) => program(&self.doc, p),
+            (Export::For(system), Ok(_)) => {
+                #[cfg(target_arch = "wasm32")]
+                let kit = web::fetch_kit(system);
+                #[cfg(not(target_arch = "wasm32"))]
+                let kit = make::fetch(system, self.data.clone());
+                return self.wait_for(system, p, kit);
+            }
         };
         let file = p.file_name().unwrap_or_default().to_string_lossy().to_string();
         match (r, what) {
             (Err(e), _) => self.error(e),
             (_, Export::Page) => self.error(format!("Your app is ready: {file}\n\nIt is one web page. Open it in any browser, on a computer or a phone, send it to others, or put it on a website. It needs no internet.")),
+            (_, Export::For(_)) => {}
             (_, Export::Program) => self.error(format!("Your app is ready: {file}\n\nIt runs without HexaMaker. If you give it to others, also give them the file with the licences next to it. Windows may warn about it, because it does not know who made it.")),
         }
+    }
+    pub fn wait_for(&mut self, system: System, to: &Path, kit: Parcel) {
+        self.making = Some(Making { system, doc: self.doc.clone(), to: to.into(), kit });
+        self.dialog = Dialog::Making;
+    }
+    /// Finishes the app when its kit is here.
+    pub fn finish(&mut self) {
+        let Some(kit) = self.making.as_ref().and_then(|m| m.kit.take()) else { return };
+        let m = self.making.take().unwrap();
+        let r = kit.and_then(|k| {
+            let key = if m.system == System::Android { self.key()? } else { [1; 32] };
+            write(&m.to, &make::make(m.system, &k, &m.doc, &key, chrono::Utc::now().timestamp())?)
+        });
+        let file = m.to.file_name().unwrap_or_default().to_string_lossy();
+        self.error(match r {
+            Ok(()) => format!("Your app is ready: {file}\n\n{}", m.system.after()),
+            Err(e) => e,
+        });
+    }
+    fn key(&mut self) -> Result<[u8; 32], String> {
+        if let Some(k) = self.key {
+            return Ok(k);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let old = web::load_key();
+        #[cfg(not(target_arch = "wasm32"))]
+        let file = self.data.as_ref().map(|d| d.join("android.key"));
+        #[cfg(not(target_arch = "wasm32"))]
+        let old = match file.as_ref().map(std::fs::read) {
+            Some(Ok(b)) => Some(b),
+            Some(Err(e)) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("The key for Android apps cannot be read: {e}")),
+            _ => None,
+        };
+        let k = match old {
+            Some(b) => b.try_into().map_err(|_| "The key for Android apps is damaged.")?,
+            None => {
+                let mut k = [0; 32];
+                getrandom::fill(&mut k).map_err(|e| format!("No key could be made: {e}"))?;
+                #[cfg(target_arch = "wasm32")]
+                web::store_key(&k);
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(f) = file {
+                    let _ = std::fs::create_dir_all(f.parent().unwrap());
+                    io::write_atomic(&f, &k)?;
+                }
+                k
+            }
+        };
+        self.key = Some(k);
+        Ok(k)
     }
     pub fn autosave(&mut self) {
         let (rev, now) = (self.rev, self.now);

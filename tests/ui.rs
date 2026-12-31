@@ -371,3 +371,38 @@ fn phone() {
     shot(&mut h, "phone-play");
     assert_eq!(app(&mut h).run.as_ref().unwrap().screen, 1);
 }
+/// Every system is offered, and an app is made as soon as its kit arrives.
+#[test]
+fn apps_for_all_systems() {
+    use hexamaker::make::{Parcel, System};
+    for (size, name) in [(vec2(1280.0, 860.0), "systems"), (vec2(390.0, 844.0), "systems_phone")] {
+        let mut h = start();
+        h.set_size(size);
+        app(&mut h).dialog = Dialog::Systems;
+        h.run_steps(4);
+        for s in System::ALL {
+            h.get_by_label_contains(s.about());
+        }
+        shot(&mut h, name);
+    }
+    let kit = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("kits/android.kit");
+    let Ok(kit) = std::fs::read(kit) else { return };
+    let mut h = start();
+    let to = dir().join("made.apk");
+    let _ = std::fs::remove_file(&to);
+    let parcel = Parcel::default();
+    app(&mut h).wait_for(System::Android, &to, parcel.clone());
+    h.run_steps(4);
+    shot(&mut h, "making");
+    assert_eq!(app(&mut h).dialog, Dialog::Making);
+    parcel.arrive(Ok(kit));
+    h.run_steps(4);
+    assert!(matches!(&app(&mut h).dialog, Dialog::Message(t) if t.contains("made.apk") && t.contains("Android")));
+    assert!(std::fs::read(&to).unwrap().starts_with(b"PK"));
+    // What goes wrong is said, and nothing waits any longer.
+    let parcel = Parcel::default();
+    app(&mut h).wait_for(System::Mac, &to, parcel.clone());
+    parcel.arrive(Ok(vec![1, 2, 3]));
+    h.run_steps(4);
+    assert!(app(&mut h).making.is_none() && matches!(&app(&mut h).dialog, Dialog::Message(t) if t.contains("did not arrive")));
+}

@@ -100,9 +100,9 @@ fn exports(app: &mut App, ui: &mut Ui) {
     if item(ui, true, "Make a web page…", "Ctrl+Shift+E") {
         app.export(Export::Page);
     }
-    #[cfg(any(windows, target_os = "linux"))]
-    if item(ui, true, &format!("Make a {}…", crate::export::program::NAME), "") {
-        app.export(Export::Program);
+    if item(ui, true, "Make an app…", "") {
+        app.take_name();
+        app.dialog = super::dialogs::Dialog::Systems;
     }
 }
 /// What can be done with the chosen things.

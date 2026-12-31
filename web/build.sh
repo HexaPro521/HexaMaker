@@ -9,4 +9,7 @@ cargo build --release --locked --target wasm32-unknown-unknown --bin hexamaker
 mkdir -p dist/web
 wasm-bindgen --target web --no-typescript --remove-name-section --out-dir dist/web "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release/hexamaker.wasm"
 cp web/index.html assets/icon.png dist/web/
+# What it needs to make apps for other systems. tools/kits.ps1 makes them from the programs of this version.
+rm -rf dist/web/kits
+if [ -d kits ]; then cp -r kits dist/web/kits; else echo "WARNING: no kits: this website cannot make apps for other systems" >&2; fi
 ls -l dist/web
