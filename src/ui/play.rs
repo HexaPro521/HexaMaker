@@ -78,14 +78,14 @@ pub fn show(m: &mut Machine, pics: &mut Pictures, ui: &mut Ui, r: Rect, most: f3
 }
 
 /// The window of an app that was made into a program.
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(not(target_arch = "wasm32"))]
 pub struct Player {
     pub machine: Machine,
     pics: Pictures,
     kept: Option<std::path::PathBuf>,
     pub trouble: Option<String>,
 }
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(not(target_arch = "wasm32"))]
 impl Player {
     pub fn new(cc: &eframe::CreationContext, doc: &crate::model::Document, code: crate::lang::Built, kept: Option<std::path::PathBuf>) -> Player {
         let ctx = &cc.egui_ctx;
@@ -96,7 +96,7 @@ impl Player {
         Player { machine: Machine::new(doc, code, old), pics: Pictures::default(), kept, trouble: None }
     }
 }
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(not(target_arch = "wasm32"))]
 impl eframe::App for Player {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let m = &mut self.machine;
