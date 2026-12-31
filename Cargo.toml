@@ -13,7 +13,6 @@ getrandom = "0.4"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pkcs8", "std"] }
 sha2 = "0.11"
 chrono = "0.4.46"
-eframe = "0.38.1"
 qrcodegen = "1.8"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 serde = { version = "1", features = ["derive", "rc"] }
@@ -21,12 +20,15 @@ serde_json = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+eframe = "0.38.1"
 cpal = "0.18"
 rfd = "0.18.0"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# Not wgpu: its WebGL drawing fails in Safari on iPhones. This is also smaller.
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow", "web_screen_reader"] }
 getrandom = { version = "0.4", features = ["wasm_js"] }
 js-sys = "0.3"
 wasm-bindgen = "0.2"
