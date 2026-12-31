@@ -29,6 +29,8 @@ jobs:
           git clone -q --depth 1 https://github.com/HexaPro521/hexapro521.github.io site/plain; cp -R site/plain site/webgl
           cp tools/probe.js site/webgl/
           find site/webgl -name index.html -exec perl -0pi -e 's#<head>#<head><script src="/webgl/probe.js"></script>#' {} +
+          cp -R site/webgl site/shim; cp tools/shim.js site/shim/
+          find site/shim -name index.html -exec perl -0pi -e 's#<head>#<head><script src="/shim/shim.js"></script>#' {} +
           python3 -m http.server 8000 -d site > /dev/null 2>&1 &
           safaridriver -p 4567 &
           for i in $(seq 30); do curl -s localhost:4567/status > /dev/null && break; sleep 1; done
