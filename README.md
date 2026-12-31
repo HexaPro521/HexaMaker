@@ -41,7 +41,8 @@ Double-click a thing, or press Ctrl+E.
 - Apps keep their values on the device. They cannot send anything over the internet, except by opening a web page.
 - No music or sound files, and nothing that needs the camera or other hardware.
 - A program is as large as HexaMaker itself, because it contains it. Windows may warn about it, because it is not signed.
-- iPhone apps cannot be made, because Apple only allows that with a paid account. The web page works there.
+- For iPhones and iPads HexaMaker makes a link with the app in it, which can be put on the Home Screen. An app file is not
+  possible there, because Apple only allows that with a paid account. Apps with many pictures are too large for a link.
 - For other systems, the Windows and Linux programs download a part from HexaMaker's website, once for each version.
 - Android apps are signed with a key that is made on your device and stays there. Updates need the same key and the same name.
 - Apps for macOS have to be allowed in its settings the first time.

@@ -406,3 +406,44 @@ fn apps_for_all_systems() {
     h.run_steps(4);
     assert!(app(&mut h).making.is_none() && matches!(&app(&mut h).dialog, Dialog::Message(t) if t.contains("did not arrive")));
 }
+
+/// The link holds the whole app. Leaves the links in target/tmp/links.json to try in a browser.
+#[test]
+fn an_app_as_a_link() {
+    use base64::Engine;
+    use hexamaker::{export, lang::Built, link, samples};
+    use std::io::Read;
+    let mut all = vec![];
+    for (name, make) in samples::ALL {
+        let d = make();
+        let b = Built::new(&d).ok().unwrap();
+        let t = link::make(&d, &b).unwrap();
+        println!("{name}: {} letters, QR {}", t.len(), link::qr(&t).unwrap().0);
+        let z = base64::prelude::BASE64_URL_SAFE_NO_PAD.decode(t.split_once("#1.").unwrap().1).unwrap();
+        let mut back = String::new();
+        flate2::read::ZlibDecoder::new(&z[..]).read_to_string(&mut back).unwrap();
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&back).unwrap(), export::tree(&d, &b));
+        let (head, digits) = link::in_digits(&t).unwrap();
+        all.extend([t, head + &digits]);
+    }
+    std::fs::write(dir().join("links.json"), serde_json::to_string(&all).unwrap()).unwrap();
+    for (size, name) in [(vec2(1280.0, 860.0), "link"), (vec2(390.0, 844.0), "link_phone")] {
+        let mut h = start();
+        h.set_size(size);
+        app(&mut h).go(hexamaker::ui::app::Next::Sample(1));
+        app(&mut h).dialog = Dialog::Systems;
+        h.run_steps(4);
+        h.get_by_label_contains("iPhone and iPad").click();
+        h.run_steps(4);
+        let Dialog::Link(t) = app(&mut h).dialog.clone() else { panic!() };
+        assert!(t.starts_with("https://hexapro521.github.io/HexaMaker/run.html#1."));
+        for n in ["Copy link", "Open", "Close"] {
+            let r = h.get_by_label(n).rect();
+            assert!(r.left() >= 0.0 && r.right() <= size.x && r.bottom() <= size.y, "{n}");
+        }
+        shot(&mut h, name);
+        h.get_by_label("Close").click();
+        h.run_steps(3);
+        assert_eq!(app(&mut h).dialog, Dialog::None);
+    }
+}

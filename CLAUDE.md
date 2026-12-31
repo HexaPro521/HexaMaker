@@ -10,6 +10,7 @@ It is one of the Hexa apps, which look and work alike. `README.md` says what it 
   and makes programs: a copy of HexaMaker with the project at its end, which `desktop.rs` finds at the start.
 - `make/`: apps for all systems, from every system, with a kit for each. `mod.rs`: programs, and where kits come from.
   `apk.rs`: page, name, icon and signature of an Android app. `mac.rs`: corrects the signature of `HexaMaker.app`.
+- `link.rs`: an app as a link. `web/run.html` and `run.js` run it in a sealed frame, with `page.html` from the website.
 - `ui/app.rs`: state and commands. `ui/stage.rs`: the screen that is made. `ui/face.rs`: how things look, still and running.
   `ui/play.rs`: a running app. `ui/code.rs`: the code and ready-made actions. `ui/panels.rs`: menus and properties.
 
@@ -25,6 +26,8 @@ It is one of the Hexa apps, which look and work alike. `README.md` says what it 
 - Page and program must do exactly the same: change `run.rs` and `page.html` together and add a case to `tests/page.rs`.
 - Projects come from strangers: their code may never reach files or the network, and every run has a limit. Texts go into the
   page only escaped.
+- Links that people already have must keep working: new things in `export::tree` need a usual value in `page.html`.
+- Apps in links come from strangers and share the website with HexaMail and others: never take them out of their sealed frame.
 - A new command also goes into `COMMANDS`, a new property into `PROPS`.
 - The key for Android apps belongs to the user: never replace one that is there, and never put one into the code.
 - Its files end in `.hexamaker`.

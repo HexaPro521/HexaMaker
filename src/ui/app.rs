@@ -47,6 +47,8 @@ pub enum Next {
 pub enum Export {
     Page,
     Program,
+    /// A link with the app in it.
+    Link,
     /// The app for any system, made with a kit.
     For(System),
 }
@@ -623,8 +625,16 @@ impl App {
             self.say("There is a mistake in the code");
             return self.wrong(e, f);
         }
+        if what == Export::Link {
+            self.dialog = match Built::new(&self.doc).map_err(|e| e.1.text).and_then(|b| crate::link::make(&self.doc, &b)) {
+                Ok(t) => Dialog::Link(t),
+                Err(e) => Dialog::Message(e),
+            };
+            return;
+        }
         let name = file_name(&self.doc.name);
         let p = match what {
+            Export::Link => return,
             Export::Page => ask_save(&name, "Web pages", "html"),
             Export::Program if cfg!(windows) => ask_save(&name, "Programs", "exe"),
             Export::Program => ask_save(&name, "Programs", ""),
@@ -637,6 +647,7 @@ impl App {
     pub fn export_to(&mut self, what: Export, p: &Path) {
         let r = match (what, Built::new(&self.doc)) {
             (_, Err((_, f))) => Err(f.text),
+            (Export::Link, Ok(_)) => return,
             (Export::Page, Ok(b)) => write(p, export::page(&self.doc, &b).as_bytes()),
             (Export::Program, Ok(_)) => program(&self.doc, p),
             (Export::For(system), Ok(_)) => {
@@ -651,7 +662,7 @@ impl App {
         match (r, what) {
             (Err(e), _) => self.error(e),
             (_, Export::Page) => self.error(format!("Your app is ready: {file}\n\nIt is one web page. Open it in any browser, on a computer or a phone, send it to others, or put it on a website. It needs no internet.")),
-            (_, Export::For(_)) => {}
+            (_, Export::For(_) | Export::Link) => {}
             (_, Export::Program) => self.error(format!("Your app is ready: {file}\n\nIt runs without HexaMaker. If you give it to others, also give them the file with the licences next to it. Windows may warn about it, because it does not know who made it.")),
         }
     }

@@ -1,6 +1,7 @@
 pub mod export;
 pub mod io;
 pub mod lang;
+pub mod link;
 pub mod make;
 pub mod model;
 pub mod run;

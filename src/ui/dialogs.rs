@@ -21,6 +21,8 @@ pub enum Dialog {
     Help,
     /// For which system an app is made.
     Systems,
+    /// The app is in this link.
+    Link(String),
     /// Its kit is on its way.
     Making,
 }
@@ -80,12 +82,58 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         app.export(own(s));
                     }
                 }
+                let about = RichText::new("A link for the Home Screen").small().weak();
+                if ui.add_sized(wide, egui::Button::new("iPhone and iPad").right_text(about)).clicked() {
+                    app.dialog = Dialog::None;
+                    app.export(Export::Link);
+                }
                 ui.add_space(6.0);
-                ui.label(RichText::new("For iPhones and everything else, make a web page: it works in every browser.").weak());
+                ui.label(RichText::new("The link also works in every other browser, without installing anything.").weak());
                 ui.add_space(10.0);
                 if ui.button("Cancel").clicked() {
                     app.dialog = Dialog::None;
                 }
+            }
+            Dialog::Link(t) => {
+                ui.heading("Your app is a link");
+                ui.add_space(6.0);
+                let code = crate::link::qr(t);
+                if let Some((n, dark)) = &code {
+                    ui.label("Point the camera of the phone at this:");
+                    ui.add_space(4.0);
+                    ui.vertical_centered(|ui| {
+                        let side = ui.available_width().min(ui.ctx().content_rect().height() * 0.5).min(420.0);
+                        let (r, resp) = ui.allocate_exact_size(egui::Vec2::splat(side), egui::Sense::hover());
+                        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, "QR code of your app"));
+                        ui.painter().rect_filled(r, 6.0, egui::Color32::WHITE);
+                        // Readers need the white edge.
+                        let k = side / (*n as f32 + 8.0);
+                        let mut m = egui::Mesh::default();
+                        for i in (0..n * n).filter(|i| dark[*i]) {
+                            let p = r.min + egui::vec2((i % n + 4) as f32, (i / n + 4) as f32) * k;
+                            m.add_colored_rect(egui::Rect::from_min_size(p, egui::Vec2::splat(k + 0.05)), egui::Color32::BLACK);
+                        }
+                        ui.painter().add(m);
+                    });
+                } else {
+                    ui.label("Copy the link and send it to the phone, for example by e-mail.");
+                }
+                ui.add_space(6.0);
+                ui.label("On an iPhone or iPad, open it in Safari, tap Share, then Add to Home Screen.");
+                ui.label(RichText::new("The whole app is in the link, so nothing is uploaded. If you change the app, make a new link.").weak());
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if primary(ui, &MAKER, "Copy link").clicked() {
+                        ui.ctx().copy_text(t.clone());
+                        app.say("Copied");
+                    }
+                    if ui.button("Open").clicked() {
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(t));
+                    }
+                    if ui.button("Close").clicked() {
+                        app.dialog = Dialog::None;
+                    }
+                });
             }
             Dialog::Making => {
                 let name = app.making.as_ref().map_or("", |m| m.system.name());

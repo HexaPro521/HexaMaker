@@ -1,0 +1,34 @@
+# Opens the websites of the Hexa apps in Safari on an iPhone simulator and keeps pictures of them.
+name: iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: "Name, address and places to tap, separated by spaces; several with ;"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      LIST: ${{ inputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open them
+        run: |
+          printf '%s\n' "$LIST" | tr ';' '\n' > list.txt
+          sudo safaridriver --enable
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+          safaridriver -p 4567 & sleep 3
+          python3 tools/iphone.py list.txt pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: pictures
