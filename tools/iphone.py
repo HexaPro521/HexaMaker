@@ -1,6 +1,6 @@
 """Opens websites in Safari of an iPhone simulator and takes pictures. For .github/workflows/iphone.yml, on a Mac.
 Each line of the list: a name, an address, and places to tap one after another, such as 16,20."""
-import base64, json, sys, time, urllib.request
+import json, subprocess, sys, time, urllib.request
 from pathlib import Path
 
 out = Path(sys.argv[2]); out.mkdir(exist_ok=True)
@@ -16,18 +16,26 @@ WATCH = """window.__bad ??= []; if (!window.__on) { window.__on = 1;
 STATE = """const n = document.getElementById('note'), c = document.querySelector('canvas');
   return { note: n && !n.hidden ? n.textContent.trim().slice(0, 200) : '', canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], win: [innerWidth, innerHeight, devicePixelRatio], wide: document.documentElement.scrollWidth,
     focus: document.activeElement?.tagName, bad: window.__bad ?? [] }"""
-sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "Safari", "platformName": "iOS", "safari:useSimulator": True, "safari:deviceType": "iPhone"}}})
-print(json.dumps(sid["capabilities"])[:600])
-s = "/session/" + sid["sessionId"]
+def begin():
+    global s
+    sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "Safari", "platformName": "iOS", "safari:useSimulator": True, "safari:deviceType": "iPhone"}}})
+    s = "/session/" + sid["sessionId"]
+    return sid["capabilities"]
+def end():
+    try: call("DELETE", s)
+    except Exception: pass
 run = lambda js: call("POST", s + "/execute/sync", {"script": js, "args": []})
-def shot(name): (out / (name + ".png")).write_bytes(base64.b64decode(call("GET", s + "/screenshot")))
+# The whole screen, as people see it. Pictures by the browser leave out what the GPU draws.
+def shot(name): subprocess.run(["xcrun", "simctl", "io", "booted", "screenshot", str(out / (name + ".png"))], check=True, capture_output=True)
 def tap(x, y):
     finger = [{"type": "pointerMove", "duration": 0, "x": x, "y": y}, {"type": "pointerDown", "button": 0}, {"type": "pause", "duration": 80}, {"type": "pointerUp", "button": 0}]
     call("POST", s + "/actions", {"actions": [{"type": "pointer", "id": "f", "parameters": {"pointerType": "touch"}, "actions": finger}]})
 broken = 0
-for line in Path(sys.argv[1]).read_text().splitlines():
-    if not line.strip(): continue
+for n, line in enumerate(l for l in Path(sys.argv[1]).read_text().splitlines() if l.strip()):
     name, url, *taps = line.split()
+    # A page that crashes must not take the next ones along.
+    c = begin()
+    if n == 0: print(c["safari:deviceName"], c["safari:platformVersion"], c["browserVersion"])
     try:
         call("POST", s + "/url", {"url": url})
         run(WATCH)
@@ -39,10 +47,10 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         state = [run(STATE)]
         for i, t in enumerate(taps):
             tap(*map(int, t.split(","))); time.sleep(1.5); shot(f"{name}-{i + 1}"); state.append(run(STATE))
-        broken += bool(state[-1]["note"])
-        print(name, json.dumps(state))
+        broken += bool(state[-1]["note"] or state[-1]["bad"])
+        print(name, json.dumps(state[-1])[:900], flush=True)
     except Exception as e:
         broken += 1
-        print(name, "FAILED", e)
-call("DELETE", s)
+        print(name, "FAILED", e, flush=True)
+    end()
 sys.exit(bool(broken))

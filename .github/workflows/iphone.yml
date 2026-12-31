@@ -25,6 +25,10 @@ jobs:
           sudo safaridriver --enable
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
+          # The websites as they are, and a copy that hides WebGPU, to compare.
+          git clone -q --depth 1 https://github.com/HexaPro521/hexapro521.github.io site/plain; cp -R site/plain site/webgl
+          find site/webgl -name index.html -exec perl -0pi -e 's#<head>#<head><script>Object.defineProperty(Navigator.prototype, "gpu", { get: () => undefined })</script>#' {} +
+          python3 -m http.server 8000 -d site > /dev/null 2>&1 &
           safaridriver -p 4567 & sleep 3
           python3 tools/iphone.py list.txt pictures
       - uses: actions/upload-artifact@v4
