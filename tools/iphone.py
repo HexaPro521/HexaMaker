@@ -12,7 +12,9 @@ def call(method, path, body=None):
         raise RuntimeError(e.read().decode()[:400])
 WATCH = """window.__bad ??= []; if (!window.__on) { window.__on = 1;
   addEventListener('error', e => __bad.push(String(e.message))); addEventListener('unhandledrejection', e => __bad.push(String(e.reason)));
-  for (const k of ['error', 'warn']) { const o = console[k]; console[k] = (...a) => { __bad.push(k + ': ' + a.join(' ').slice(0, 300)); o(...a) } } }"""
+  for (const k of ['error', 'warn']) { const o = console[k]; console[k] = (...a) => { __bad.push(k + ': ' + a.join(' ').slice(0, 300)); o(...a) } }
+  window.__ev = []; for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click'])
+    addEventListener(k, e => { const t = e.changedTouches?.[0] ?? e; __ev.push(k + '@' + Math.round(t.clientX) + ',' + Math.round(t.clientY) + ' ' + Math.round(e.timeStamp)) }, true) }"""
 STATE = """const n = document.getElementById('note'), c = document.querySelector('canvas');
   return { note: n && !n.hidden ? n.textContent.trim().slice(0, 200) : '', canvas: c && [c.width, c.height, c.clientWidth, c.clientHeight], win: [innerWidth, innerHeight, devicePixelRatio], wide: document.documentElement.scrollWidth,
     focus: document.activeElement?.tagName, bad: window.__bad ?? [] }"""
@@ -49,6 +51,7 @@ for n, line in enumerate(l for l in Path(sys.argv[1]).read_text().splitlines() i
             tap(*map(int, t.split(","))); time.sleep(1.5); shot(f"{name}-{i + 1}"); state.append(run(STATE))
         broken += bool(state[-1]["note"] or state[-1]["bad"])
         print(name, json.dumps(state[-1])[:900], flush=True)
+        if taps: print("    what arrived:", ", ".join(run("return window.__ev || []"))[:900], flush=True)
         for l in run("return window.__gl || []"): print("   ", l, flush=True)
     except Exception as e:
         broken += 1
