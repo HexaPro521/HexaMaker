@@ -11,6 +11,7 @@ type H = Harness<'static, Gui>;
 const CTRL: Modifiers = Modifiers::COMMAND;
 
 fn start() -> H {
+    hexamaker::sound::SILENT.store(true, std::sync::atomic::Ordering::Relaxed);
     let mut h = Harness::builder().with_step_dt(1.0 / 60.0).with_size(vec2(1280.0, 860.0)).wgpu().build_eframe(|cc| {
         let mut app = App::new(None);
         app.settings.motion = Some(false);

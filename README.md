@@ -12,6 +12,7 @@ For Windows, Linux, Android and the browser, written in Rust.
   place. While moving, they line up with each other. An app can have many screens.
 - **What happens**: choose a finished action, such as showing a message or going to another screen, or write it in a small,
   easy language. Mistakes are shown while you write, and **Commands** lists everything there is.
+- **Sound**: ten finished sounds, and single notes for your own tunes.
 - **Play**: try the app at once, inside HexaMaker.
 - **A web page**: the finished app becomes one file that opens in any browser, on a computer or a phone, without internet.
 - **A program**: on Windows and Linux, the app can also become a program that runs without HexaMaker.
@@ -37,7 +38,7 @@ Double-click a thing, or press Ctrl+E.
 ## Limits
 
 - Apps keep their values on the device. They cannot send anything over the internet, except by opening a web page.
-- No sound, and nothing that needs the camera or other hardware.
+- No music or sound files, and nothing that needs the camera or other hardware.
 - A program is as large as HexaMaker itself, because it contains it. Windows may warn about it, because it is not signed.
 - Android apps cannot be made. The web page can be opened on a phone instead.
 

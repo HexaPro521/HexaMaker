@@ -23,6 +23,7 @@ extern "C" {
     fn clear_work();
     fn discard_work(key: &str);
     async fn left_work() -> JsValue;
+    pub fn play_tones(tones: &[f64]);
 }
 
 #[wasm_bindgen]

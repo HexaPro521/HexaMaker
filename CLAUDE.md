@@ -11,6 +11,8 @@ It is one of the Hexa apps, which look and work alike. `README.md` says what it 
 - `ui/app.rs`: state and commands. `ui/stage.rs`: the screen that is made. `ui/face.rs`: how things look, still and running.
   `ui/play.rs`: a running app. `ui/code.rs`: the code and ready-made actions. `ui/panels.rs`: menus and properties.
 
+- `sound.rs`: the sounds, made of tones. `page.html` and `web/bridge.js` play the same list in the browser.
+
 ## Checks
 - Run `cargo test` before every commit and, after touching `#[cfg]` lines or web code, build the website.
 - `tests/page.rs` runs the same code in the program and, with Node, in the page. `tests/ui.rs` uses the real interface off-screen.

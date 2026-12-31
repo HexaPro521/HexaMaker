@@ -133,6 +133,7 @@ fn actions(app: &mut App, ui: &mut Ui) {
         if ui.button("Show a message").clicked() {
             add = Some("message(\"Hello\")".into());
         }
+        pick(ui, "Play a sound", crate::sound::SOUNDS.iter().map(|s| (s.0.to_string(), format!("sound(\"{}\")", s.0))).collect(), &mut add);
         pick(ui, "Go to a screen", app.doc.screens.iter().map(|s| (s.name.clone(), format!("go({})", s.name))).collect(), &mut add);
         ui.separator();
         pick(ui, "Change a text", of("text", &|n| format!("{n}.text = \"New text\"")), &mut add);

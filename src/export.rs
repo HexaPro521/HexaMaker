@@ -34,7 +34,8 @@ pub fn tree(d: &Document, b: &Built) -> Json {
     let functions: Map<String, Json> = b.functions.iter().map(|(n, f)| (n.clone(), json!({ "takes": f.takes, "body": block_json(&f.body) }))).collect();
     let colors: Map<String, Json> = COLORS.iter().map(|(n, c)| (n.to_string(), hex(*c).into())).collect();
     let pictures: Map<String, Json> = d.pictures.iter().map(|(k, p)| (k.to_string(), format!("data:{};base64,{}", p.kind(), p.0).into())).collect();
-    json!({ "id": d.name, "w": d.w, "h": d.h, "dark": d.dark, "accent": hex(d.accent), "start": code(Event::Start), "functions": functions, "colors": colors, "pictures": pictures, "screens": screens })
+    let sounds: Map<String, Json> = crate::sound::SOUNDS.iter().map(|(n, t)| (n.to_string(), t.iter().map(|t| json!([t.0, t.1, t.2, t.3, t.4])).collect())).collect();
+    json!({ "id": d.name, "w": d.w, "h": d.h, "dark": d.dark, "accent": hex(d.accent), "start": code(Event::Start), "functions": functions, "colors": colors, "pictures": pictures, "sounds": sounds, "screens": screens })
 }
 
 pub fn page(d: &Document, b: &Built) -> String {

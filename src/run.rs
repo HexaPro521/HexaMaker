@@ -23,6 +23,7 @@ pub enum V {
     Item(Rc<str>),
 }
 use V::{Bool, List, Nothing, Num, Text};
+use crate::sound::{self, SOUNDS, Tone};
 
 type R<T> = Result<T, String>;
 
@@ -131,6 +132,7 @@ fn place(v: &V, len: usize) -> R<usize> {
 pub enum Wish {
     Open(String),
     Copy(String),
+    Sound(Vec<Tone>),
 }
 
 /// Why the lines of a block did not go on.
@@ -569,6 +571,12 @@ impl Machine {
         self.seed ^= self.seed >> 27;
         (self.seed.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64
     }
+    /// A loop could ask for thousands before the next picture; nobody could hear them.
+    fn sound(&mut self, tones: Vec<Tone>) {
+        if self.wishes.len() < 24 {
+            self.wishes.push(Wish::Sound(tones));
+        }
+    }
     fn call(&mut self, name: &str, v: &[V]) -> R<V> {
         let thing = |v: &V| if let V::Item(n) = v { Ok(n.clone()) } else { Err(format!("{} is not a thing on a screen.", v.what())) };
         let n = |i: usize| v[i].number();
@@ -610,6 +618,18 @@ impl Machine {
             }
             "copy" => {
                 self.wishes.push(Wish::Copy(t(0)));
+                Nothing
+            }
+            "sound" => {
+                let t = t(0);
+                let Some((_, tones)) = SOUNDS.iter().find(|s| s.0 == t) else { return Err(format!("There is no sound “{}”.", short(&t))) };
+                self.sound(tones.to_vec());
+                Nothing
+            }
+            "tone" => {
+                let f = match &v[0] { Text(t) => sound::note(t), _ => None };
+                let f = f.map_or_else(|| n(0), Ok)?.clamp(20.0, 20000.0);
+                self.sound(vec![Tone(0.0, f, f, n(1)?.clamp(0.02, 10.0), 1)]);
                 Nothing
             }
             "number" => Num(n(0)?),

@@ -292,6 +292,10 @@ function Machine(app, kept, host) {
     const l = (v.length === 1 && Array.isArray(v[0]) ? v[0] : v).map(number);
     return l.length ? l.reduce((a, x) => (x < a) === less ? x : a) : fail("The list is empty.");
   };
+  function note(t) {
+    const p = /^([A-Ga-g])([#b]?)([0-8])$/.exec(t);
+    return p && 440 * 2 ** (({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[p[1].toUpperCase()] + ({ "#": 1, b: -1 }[p[2]] ?? 0) + p[3] * 12 - 57) / 12);
+  }
   const two = (n) => String(n).padStart(2, "0");
   const DO = {
     go(v) {
@@ -312,6 +316,8 @@ function Machine(app, kept, host) {
       return null;
     },
     copy(v) { host.copy(text(v)); return null },
+    sound(v) { host.play(Object.hasOwn(app.sounds, text(v)) ? app.sounds[text(v)] : fail(`There is no sound “${short(text(v))}”.`)); return null },
+    tone(v, s) { const f = clamp((typeof v === "string" ? note(v) : null) ?? number(v), 20, 20000); host.play([[0, f, f, clamp(number(s), 0.02, 10), 1]]); return null },
     number,
     round(x, d) { const f = 10 ** (d === undefined ? 0 : Math.floor(clamp(number(d), 0, 10))); return Math.floor(number(x) * f + 0.5) / f },
     floor: (x) => Math.floor(number(x)),
@@ -421,7 +427,29 @@ if (typeof document !== "undefined") {
   const store = "hexamaker:" + app.id;
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(store)) ?? {} } catch { /* private window */ }
+  // Each tone: start, pitch at its start and end, length, wave. The loudness falls to nothing.
+  let ac = null, voices = 0;
+  function play(tones) {
+    try { ac ??= new AudioContext() } catch { return }
+    ac.resume();
+    for (const [start, from, to, len, wave] of tones) {
+      if (voices >= 24) return;
+      const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + start;
+      o.type = ["sine", "triangle", "square", "sawtooth"][wave];
+      o.frequency.setValueAtTime(from, at);
+      o.frequency.linearRampToValueAtTime(to, at + len);
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime([0.4, 0.4, 0.12, 0.2][wave], at + 0.005);
+      g.gain.linearRampToValueAtTime(0, at + len);
+      o.connect(g).connect(ac.destination);
+      voices++;
+      o.onended = () => { voices-- };
+      o.start(at);
+      o.stop(at + len);
+    }
+  }
   const m = Machine(app, kept, {
+    play,
     keep(k) { try { localStorage.setItem(store, JSON.stringify(k)) } catch { /* private window or full */ } },
     open(u) { const a = document.createElement("a"); [a.href, a.target, a.rel] = [u, "_blank", "noopener"]; a.click() },
     copy(t) {

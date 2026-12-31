@@ -4,7 +4,7 @@
 use hexamaker::export;
 use hexamaker::lang::Built;
 use hexamaker::model::*;
-use hexamaker::run::{Machine, V};
+use hexamaker::run::{Machine, V, Wish};
 use serde_json::{Value as Json, json};
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -23,14 +23,16 @@ fn look(m: &Machine) -> Json {
     let mut vars: Vec<(String, String)> = m.vars.iter().map(|(k, v)| (k.clone(), if matches!(v, V::Nothing) { "nothing".into() } else { v.text() })).collect();
     vars.sort();
     let items: Vec<Json> = m.doc.items().map(|i| json!([i.name, V::Num(i.x).text(), V::Num(i.y).text(), V::Num(i.w).text(), i.text, i.items, i.chosen, i.on, V::Num(i.value).text(), i.visible, i.color.map(hex), i.fill.map(hex)])).collect();
-    json!([vars, items, m.screen, m.messages, m.fault.as_ref().map(|(e, f)| json!([m.doc.when(*e), f.line, f.text]))])
+    let heard: Vec<Json> = m.wishes.iter().filter_map(|w| if let Wish::Sound(t) = w { Some(t.iter().map(|t| [t.0, t.1, t.2, t.3, t.4 as f64].map(|x| V::Num(x).text())).collect()) } else { None }).collect();
+    json!([vars, items, m.screen, heard, m.messages, m.fault.as_ref().map(|(e, f)| json!([m.doc.when(*e), f.line, f.text]))])
 }
 const RUN: &str = r#"
 const fs = require("fs"), all = JSON.parse(fs.readFileSync(0, "utf8"));
 const html = fs.readFileSync(process.argv[1], "utf8"), from = html.lastIndexOf("<script>") + 8;
 const Machine = new Function(html.slice(from, html.indexOf("</script>", from)) + "; return Machine")();
 process.stdout.write(JSON.stringify(all.map(([app, events]) => {
-  const m = Machine(app, {}, { keep() {}, open() {}, copy() {} });
+  const heard = [];
+  const m = Machine(app, {}, { keep() {}, open() {}, copy() {}, play(t) { heard.push(t.map((x) => x.map(m.text))) } });
   m.start();
   for (const [s, i, n, set] of events) {
     if (s < 0) { m.messages.length = 0; m.advance(i); continue }
@@ -41,7 +43,7 @@ process.stdout.write(JSON.stringify(all.map(([app, events]) => {
   const vars = [...m.vars].map(([k, v]) => [k, v === null ? "nothing" : m.text(v)]).sort((a, b) => a[0] < b[0] ? -1 : 1);
   const items = app.screens.flatMap((s) => s.items).map((i) => [i.name, m.text(i.x), m.text(i.y), m.text(i.w), i.text, i.items, i.chosen, i.on, m.text(i.value), i.visible, i.color, i.fill]);
   const f = m.fault;
-  return [vars, items, m.screen, m.messages, f && [f.where, f.line, f.text]];
+  return [vars, items, m.screen, heard, m.messages, f && [f.where, f.line, f.text]];
 })))"#;
 
 /// Screen, thing, which code, and what a person has set. A negative screen lets time go on.
@@ -137,6 +139,10 @@ const CODE: &[&str] = &[
     "show(5)",
     "x = sqrt(-1)",
     "x = random(5, 1)",
+    "sound(\"coin\")\ntone(\"F#3\", 0.25)\ntone(\"bb5\", 99)\ntone(\"440\", 0)\ntone(5, \"1\")\nsound(\"win\")",
+    "sound(\"bang\")",
+    "tone(\"H4\", 1)",
+    "tone(\"A44\", 1)",
     "open(\"javascript:alert(1)\")",
     "x = \"</script><b>\" + \"\\n\\\"\"",
     "x = 9.999999999999\ny = 99999.999999\nz = 1.15 + 2.3\nq = 1000000 * 1.1\nr = power(2, 0 - 11)",

@@ -56,6 +56,7 @@ pub fn show(m: &mut Machine, pics: &mut Pictures, ui: &mut Ui, r: Rect, most: f3
         match w {
             Wish::Open(u) => ctx.open_url(egui::OpenUrl::new_tab(u)),
             Wish::Copy(t) => ctx.copy_text(t),
+            Wish::Sound(t) => crate::sound::play(&t),
         }
     }
     if let Some(t) = m.messages.front().cloned() {

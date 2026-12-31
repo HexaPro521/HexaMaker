@@ -123,6 +123,8 @@ pub const COMMANDS: [(&str, &[Command]); 5] = [
             ("key", 1, 1, "key(\"left\")", "Whether a key is held: left, right, up, down, space, enter, a … z, 0 … 9"),
             ("pressed", 1, 1, "pressed(button1)", "Whether a thing is held with the mouse or a finger"),
             ("touching", 2, 2, "touching(box1, box2)", "Whether two things lie over each other"),
+            ("sound", 1, 1, "sound(\"ding\")", "Plays click, pop, ding, coin, jump, hit, right, wrong, win or lose"),
+            ("tone", 2, 2, "tone(\"C4\", 0.5)", "Plays a note, or a pitch such as 440, for some seconds"),
             ("clock", 0, 0, "clock()", "Seconds, to measure time"),
             ("date", 0, 0, "date()", "Today, as 2026-12-31"),
             ("time", 0, 0, "time()", "Now, as 18:30"),
